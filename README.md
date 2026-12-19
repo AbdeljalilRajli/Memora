@@ -14,7 +14,7 @@ A notes app for people who think in writing. You write on a blank page, sort not
 - Voice notes recorded straight into a note
 - Links between notes, so one note can point to another
 - Templates for meeting notes, project plans, weekly reviews, a daily journal and more
-- Focus mode (Ctrl \\) and an outline built from your headings
+- Focus mode (Ctrl \\) hides everything but the page
 
 **Finding things**
 - Command palette (Ctrl K, or ⌘K on a Mac) that searches titles and note text and runs actions
