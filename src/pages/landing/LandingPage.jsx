@@ -459,7 +459,10 @@ function FaqItem({ q, a, open, onToggle, id }) {
 }
 
 export default function LandingPage() {
-  const { user } = useAuth();
+  const { user: sessionUser, loading, hadSession, preparingDemo } = useAuth();
+  // Which buttons to show. While the saved session loads, trust what storage says. While a demo
+  // account is being filled, keep the visitor buttons so "Opening the demo" stays until the app opens.
+  const user = preparingDemo ? null : loading ? hadSession : sessionUser;
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);

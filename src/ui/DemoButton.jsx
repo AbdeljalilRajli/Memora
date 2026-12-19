@@ -19,8 +19,7 @@ export function DemoButton({ className = 'btn btn--secondary btn--lg', children 
       onClick={async () => {
         setBusy(true);
         try {
-          await startDemo();
-          navigate('/app');
+          await startDemo(() => navigate('/app'));
         } catch (err) {
           toast.push(err.message || 'Could not start the demo. Try again', { tone: 'error' });
           setBusy(false);

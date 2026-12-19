@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, startTransition, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { clearSnapshot } from '../notes/offlineCache';
 import { startDemo as openDemo } from '../notes/demoNotebook';
@@ -13,6 +13,19 @@ export function safeNextPath(raw, fallback = '/app') {
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return fallback;
   return raw;
 }
+
+// Read once at start-up: is a saved session sitting in storage? getSession() is async, so pages use this
+// to show the signed-in buttons straight away instead of flashing "Log in" for a frame.
+function readSavedSession() {
+  try {
+    const key = supabase.auth.storageKey;
+    if (key) return Boolean(window.localStorage.getItem(key));
+    return Object.keys(window.localStorage).some((k) => /^sb-.+-auth-token$/.test(k));
+  } catch {
+    return false;
+  }
+}
+const HAD_SESSION_AT_START = readSavedSession();
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -56,15 +69,25 @@ export function AuthProvider({ children }) {
       session,
       user: session?.user ?? null,
       loading,
+      hadSession: HAD_SESSION_AT_START,
       recovery,
       preparingDemo,
       isDemo: Boolean(session?.user?.is_anonymous),
-      startDemo: async () => {
+      // onReady is where the caller redirects. React Router runs navigation as a transition, so
+      // preparingDemo clears in that same transition: one render, and the page never shows its
+      // signed-in buttons on the way out.
+      startDemo: async (onReady) => {
         setPreparingDemo(true);
         try {
-          return await openDemo();
-        } finally {
+          const result = await openDemo();
+          startTransition(() => {
+            onReady?.();
+            setPreparingDemo(false);
+          });
+          return result;
+        } catch (err) {
           setPreparingDemo(false);
+          throw err;
         }
       },
       clearRecovery: () => setRecovery(false),
