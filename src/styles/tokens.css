@@ -1,0 +1,135 @@
+/*
+  Memora design tokens.
+  Direction: warm, tactile, a little playful. The brand is the owner's coral wordmark.
+  The world is a desk of paper and file folders. Chrome is neutral (soft white, graphite)
+  so the multi-coloured notes and folders carry the colour.
+  Chrome stays quiet; colour lives in the notes and folders, and coral marks the brand and the main action.
+*/
+
+:root {
+  /* Chrome and marketing: Figtree. Headlines: Bricolage Grotesque, chunky like the wordmark.
+     Anything written on paper (note and folder titles): Fraunces. Figures: Geist Mono. */
+  --font-ui: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-note: 'Fraunces Variable', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-menu: 180ms;
+  --dur-enter: 360ms;
+
+  --r-tag: 6px;
+  --r-control: 10px;
+  --r-card: 14px;
+  --r-panel: 20px;
+
+  --sidebar-w: 264px;
+  --topbar-h: 56px;
+
+  /* Light: soft white paper, neutral ink */
+  --bg: #f8f8f6;
+  --bg-deep: #efefec;
+  --card: #ffffff;
+  --raised: #f0f0ed;
+  --raised-2: #e5e5e1;
+  --text: #1c1c1f;
+  --text-2: #5c5c63;
+  --text-3: #8a8a91;
+  --line: rgba(28, 28, 36, 0.09);
+  --line-strong: rgba(28, 28, 36, 0.15);
+
+  /* Coral, from the logo */
+  --brand: #f47c5e;
+  --brand-2: #fd9468;
+  --accent: #f47c5e;
+  --accent-hover: #f0694a;
+  --accent-edge: #d65a3d;
+  --accent-ink: #bf4a2c;
+  --accent-soft: rgba(244, 124, 94, 0.14);
+  --on-accent: #2b130c;
+
+  --positive: #3e8a5a;
+  --negative: #c94a3a;
+
+  --shadow-sm: 0 1px 2px rgba(24, 24, 32, 0.06);
+  --shadow-paper: 0 1px 1px rgba(24, 24, 32, 0.06), 0 6px 14px -6px rgba(24, 24, 32, 0.18);
+  --shadow-lift: 0 2px 2px rgba(24, 24, 32, 0.06), 0 16px 32px -10px rgba(24, 24, 32, 0.28);
+  --shadow-float: 0 10px 28px rgba(24, 24, 32, 0.12), 0 1px 2px rgba(24, 24, 32, 0.06);
+  --shadow-pop: 0 18px 48px rgba(20, 20, 28, 0.18), 0 2px 6px rgba(20, 20, 28, 0.08);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px rgba(244, 124, 94, 0.6);
+
+  /* Note paper (light) */
+  --note-cream: #fffdf8;
+  --note-sun: #fbeaa8;
+  --note-orange: #fcd6bd;
+  --note-pink: #f9d0d4;
+  --note-red: #f6c3b9;
+  --note-lavender: #e2d8f6;
+  --note-indigo: #d3d6f5;
+  --note-sky: #d0e4f6;
+  --note-cyan: #c9ecf1;
+  --note-teal: #c6e8df;
+  --note-mint: #cfeedd;
+  --note-green: #d8eac3;
+  --note-white: #ffffff;
+
+  --note-mix: 100%;
+  --paper-ink: #1c1c1f;
+
+  color-scheme: light;
+}
+
+.theme-dark {
+  /* Dark: neutral graphite */
+  --bg: #151517;
+  --bg-deep: #101012;
+  --card: #1e1e21;
+  --raised: #27272b;
+  --raised-2: #313136;
+  --text: #f2f2f0;
+  --text-2: #b4b4ba;
+  --text-3: #85858c;
+  --line: rgba(242, 242, 240, 0.08);
+  --line-strong: rgba(242, 242, 240, 0.14);
+
+  --accent: #f47c5e;
+  --accent-hover: #ff8e70;
+  --accent-edge: #c2553a;
+  --accent-ink: #ff9a7c;
+  --accent-soft: rgba(244, 124, 94, 0.16);
+  --on-accent: #2b130c;
+
+  --positive: #6cc08c;
+  --negative: #ef7461;
+
+  --shadow-sm: none;
+  --shadow-paper: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 18px -8px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 36px -12px rgba(0, 0, 0, 0.7);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 20px 56px rgba(0, 0, 0, 0.6);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px rgba(244, 124, 94, 0.65);
+
+  /* In the dark, coloured paper turns into deep, saturated card stock */
+  --note-cream: #1f1f22;
+  --note-sun: #4a3d1a;
+  --note-orange: #4f3020;
+  --note-pink: #4b2833;
+  --note-red: #4e2924;
+  --note-lavender: #382f52;
+  --note-indigo: #2d3256;
+  --note-sky: #233a52;
+  --note-cyan: #1e404b;
+  --note-teal: #1f3f39;
+  --note-mint: #213f30;
+  --note-green: #2e3d20;
+  --note-white: #26262a;
+  --note-mix: 100%;
+
+  color-scheme: dark;
+}
+

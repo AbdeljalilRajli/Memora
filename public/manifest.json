@@ -1,25 +1,29 @@
 {
   "short_name": "Memora",
-  "name": "Memora",
+  "name": "Memora · Notes",
+  "description": "A quiet place to write, and a fast way to find it again.",
   "icons": [
     {
-      "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "logo192.png",
+      "src": "favicon.png",
       "type": "image/png",
-      "sizes": "192x192"
-    },
-    {
-      "src": "logo512.png",
-      "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "450x450",
+      "purpose": "any"
     }
   ],
-  "start_url": ".",
+  "start_url": "/app",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#f8f8f6",
+  "background_color": "#f8f8f6",
+  "id": "/app",
+  "scope": "/",
+  "shortcuts": [
+    {
+      "name": "New note",
+      "url": "/app?new=1"
+    },
+    {
+      "name": "Record a voice note",
+      "url": "/app?new=voice"
+    }
+  ]
 }

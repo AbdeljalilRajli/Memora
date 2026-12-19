@@ -1,0 +1,576 @@
+/* ============ Sidebar: collapse to an icon rail, phone drawer ============ */
+
+:root {
+  --rail-w: 64px;
+  --side-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --side-dur: 420ms;
+}
+
+/* ---------- The toggle: a small drawn panel on a raised chip ---------- */
+
+.sbtoggle {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-control);
+  background: var(--card);
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-sm);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.sbtoggle:hover {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 22%, transparent), var(--shadow-sm);
+}
+
+.sbtoggle:active {
+  transform: scale(0.92);
+}
+
+.sbtoggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sbtoggle__panel {
+  opacity: 0.22;
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition: transform var(--side-dur) var(--side-ease), opacity var(--dur-fast) var(--ease);
+}
+
+.sbtoggle__chev {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--side-dur) var(--side-ease);
+}
+
+.sbtoggle:hover .sbtoggle__panel {
+  opacity: 0.34;
+}
+
+.sbtoggle:hover .sbtoggle__chev {
+  transform: translateX(-1.5px);
+}
+
+.sbtoggle.is-collapsed .sbtoggle__panel {
+  transform: scaleX(0.5);
+}
+
+.sbtoggle.is-collapsed .sbtoggle__chev {
+  transform: rotate(180deg);
+}
+
+.sbtoggle.is-collapsed:hover .sbtoggle__chev {
+  transform: rotate(180deg) translateX(-1.5px);
+}
+
+/* ---------- Brand: wordmark when open, mark in the rail ---------- */
+
+.side__top {
+  position: relative;
+  gap: 8px;
+  padding: 0 0 0 8px;
+}
+
+.side__brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  border-radius: var(--r-control);
+}
+
+.side__word,
+.side__mark {
+  display: flex;
+  align-items: center;
+  transition: opacity 220ms var(--ease), transform var(--side-dur) var(--side-ease);
+}
+
+.side__mark {
+  position: absolute;
+  left: 0;
+  opacity: 0;
+  transform: scale(0.6) rotate(-20deg);
+  pointer-events: none;
+}
+
+.side__collapse {
+  margin-left: auto;
+}
+
+/* ---------- Animated icons: each one acts out what it stands for ---------- */
+
+.nav__icon,
+.side__search > svg,
+.side__new > svg {
+  transition: transform 360ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), color var(--dur-fast) var(--ease);
+}
+
+.nav__item:hover .lucide-house,
+.nav__item:hover .lucide-home {
+  transform: translateY(-2px);
+}
+
+.nav__item:hover .lucide-file-text {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.nav__item:hover .lucide-star {
+  transform: rotate(72deg) scale(1.12);
+}
+
+.nav__item:hover .lucide-inbox {
+  transform: translateY(1.5px) scale(1.06);
+}
+
+.nav__item:hover .lucide-trash-2 {
+  animation: icon-wiggle 420ms var(--ease);
+}
+
+.nav__item:hover .nav__dotbox {
+  transform: scale(1.3);
+}
+
+.nav__item:hover .lucide-hash {
+  transform: rotate(-14deg) scale(1.08);
+}
+
+.side__search:hover > svg {
+  transform: rotate(-12deg) scale(1.08);
+}
+
+.side__new:hover > svg {
+  transform: rotate(90deg);
+}
+
+@keyframes icon-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+  75% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes rail-pop {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.3;
+  }
+  60% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- Rail tooltip ---------- */
+
+.railtip {
+  position: fixed;
+  left: calc(var(--rail-w) + 6px);
+  z-index: 60;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-pop);
+  transform: translateY(-50%);
+  animation: railtip-in 160ms var(--ease) both;
+}
+
+.railtip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@keyframes railtip-in {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -50%);
+  }
+}
+
+/* ============ Desktop: open sidebar ⇄ icon rail ============ */
+
+@media (min-width: 861px) {
+  .sbtoggle.side__close,
+  .sbtoggle.page__menu {
+    display: none;
+  }
+
+  .ws {
+    transition: grid-template-columns var(--side-dur) var(--side-ease);
+  }
+
+  .ws.is-rail {
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  }
+
+  .ws.is-focus,
+  .ws.is-rail.is-focus {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  .ws.is-focus .side {
+    transition: visibility 0s var(--side-dur);
+  }
+
+  /* Everything that is text fades and slides out; icons stay in their column */
+  .side__word,
+  .side__label,
+  .side__search .kbd-group,
+  .side__newkey,
+  .nav__label,
+  .nav__count,
+  .side__section > *,
+  .side__empty,
+  .account__email,
+  .account__more,
+  .tswitch__label {
+    transition: opacity 240ms var(--ease) 120ms, transform var(--side-dur) var(--side-ease);
+  }
+
+  .nav__item,
+  .side__search,
+  .side__new,
+  .account {
+    transition: padding var(--side-dur) var(--side-ease), background-color var(--dur-fast) var(--ease),
+      color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  }
+
+  .side__top {
+    transition: padding var(--side-dur) var(--side-ease);
+  }
+
+  .ws.is-rail .side__word,
+  .ws.is-rail .side__label,
+  .ws.is-rail .side__search .kbd-group,
+  .ws.is-rail .side__newkey,
+  .ws.is-rail .nav__label,
+  .ws.is-rail .nav__count,
+  .ws.is-rail .side__section > *,
+  .ws.is-rail .side__empty,
+  .ws.is-rail .account__email,
+  .ws.is-rail .account__more,
+  .ws.is-rail .tswitch__label {
+    opacity: 0;
+    transform: translateX(-8px);
+    pointer-events: none;
+    transition: opacity 140ms var(--ease), transform var(--side-dur) var(--side-ease);
+  }
+
+  .ws.is-rail .side__word {
+    position: absolute;
+    visibility: hidden;
+    transition: opacity 140ms var(--ease), visibility 0s 140ms;
+  }
+
+  /* Rail top: the toggle sits centred, the mark shows only on hover of the brand area */
+  .ws.is-rail .side__top {
+    padding: 0 4px;
+  }
+
+  .ws.is-rail .side__brand {
+    position: absolute;
+    left: 8px;
+    width: 0;
+    overflow: visible;
+  }
+
+  .ws.is-rail .side__collapse {
+    margin: 0 auto;
+  }
+
+  /* Items centre their icon in the 40px rail column */
+  .ws.is-rail .nav__item,
+  .ws.is-rail .side__search,
+  .ws.is-rail .side__new {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .ws.is-rail .side__search,
+  .ws.is-rail .side__new,
+  .ws.is-rail .nav__item {
+    gap: 0;
+  }
+
+  .ws.is-rail .nav__more {
+    display: none;
+  }
+
+  .ws.is-rail .side__scroll {
+    margin-right: 0;
+    padding-right: 0;
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+
+  /* Section headings become hairlines */
+  .side__section {
+    position: relative;
+  }
+
+  .side__section::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    left: 8px;
+    height: 1px;
+    background: var(--line-strong);
+    opacity: 0;
+    transform: scaleX(0.3);
+    transition: opacity 200ms var(--ease), transform var(--side-dur) var(--side-ease);
+  }
+
+  .ws.is-rail .side__section::before {
+    opacity: 1;
+    transform: none;
+  }
+
+  .ws.is-rail .side__empty {
+    display: none;
+  }
+
+  /* Icons pop back in one after another as the rail settles */
+  .ws.is-rail .nav__icon,
+  .ws.is-rail .side__search > svg,
+  .ws.is-rail .side__new > svg,
+  .ws.is-rail .account__avatar {
+    animation: rail-pop 520ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+    animation-delay: calc(var(--i, 0) * 28ms + 120ms);
+  }
+
+  .ws.is-rail .side__search {
+    --i: 0;
+  }
+  .ws.is-rail .side__new {
+    --i: 1;
+  }
+  .ws.is-rail .nav > :nth-child(1) {
+    --i: 2;
+  }
+  .ws.is-rail .nav > :nth-child(2) {
+    --i: 3;
+  }
+  .ws.is-rail .nav > :nth-child(3) {
+    --i: 4;
+  }
+  .ws.is-rail .nav > :nth-child(4) {
+    --i: 5;
+  }
+  .ws.is-rail .nav > :nth-child(5) {
+    --i: 6;
+  }
+  .ws.is-rail .nav > :nth-child(6) {
+    --i: 7;
+  }
+  .ws.is-rail .nav > :nth-child(n + 7) {
+    --i: 8;
+  }
+  .ws.is-rail .account {
+    --i: 9;
+  }
+
+  /* In the rail the icons get a little more life on hover */
+  .ws.is-rail .nav__item:hover .nav__icon:not(.nav__dotbox) {
+    color: var(--text);
+  }
+
+  /* Theme switch stands up: sun over moon */
+  .ws.is-rail .tswitch {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .ws.is-rail .tswitch__thumb {
+    width: calc(100% - 6px);
+    height: calc(50% - 3px);
+    bottom: auto;
+  }
+
+  .ws.is-rail .tswitch.is-dark .tswitch__thumb {
+    transform: translateY(100%);
+  }
+
+  .ws.is-rail .tswitch__opt {
+    gap: 0;
+  }
+
+  .ws.is-rail .tswitch__label {
+    position: absolute;
+  }
+
+  .ws.is-rail .account {
+    padding-left: 8px;
+    gap: 0;
+  }
+}
+
+/* ============ Phone and tablet: a drawer that slides over the page ============ */
+
+@media (max-width: 860px) {
+  .side {
+    width: min(300px, 86vw);
+    border-radius: 0 20px 20px 0;
+    border-right: 0;
+    transition: transform 300ms cubic-bezier(0.4, 0, 1, 1), box-shadow 300ms var(--ease);
+    box-shadow: none;
+  }
+
+  .ws.is-mobile-nav .side {
+    transition: transform 460ms var(--side-ease), box-shadow 460ms var(--side-ease);
+    box-shadow: 0 0 0 1px var(--line), 24px 0 60px -12px rgba(0, 0, 0, 0.28);
+  }
+
+  .side__top {
+    padding-left: 8px;
+  }
+
+  .sbtoggle.side__collapse,
+  .sbtoggle.page__unfocus {
+    display: none;
+  }
+
+  .side__brand {
+    pointer-events: auto;
+  }
+
+  .ws__scrim {
+    display: block;
+    opacity: 0;
+    pointer-events: none;
+    background: rgba(12, 12, 16, 0.36);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    transition: opacity 300ms var(--ease);
+    animation: none;
+  }
+
+  .ws.is-mobile-nav .ws__scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Contents follow the drawer in, one row after another */
+  .ws.is-mobile-nav .side__search,
+  .ws.is-mobile-nav .side__new,
+  .ws.is-mobile-nav .nav > *,
+  .ws.is-mobile-nav .side__section,
+  .ws.is-mobile-nav .side__foot {
+    animation: drawer-row 520ms var(--side-ease) both;
+  }
+
+  .ws.is-mobile-nav .side__new {
+    animation-delay: 30ms;
+  }
+  .ws.is-mobile-nav .nav > :nth-child(1) {
+    animation-delay: 60ms;
+  }
+  .ws.is-mobile-nav .nav > :nth-child(2) {
+    animation-delay: 85ms;
+  }
+  .ws.is-mobile-nav .nav > :nth-child(3) {
+    animation-delay: 110ms;
+  }
+  .ws.is-mobile-nav .nav > :nth-child(4) {
+    animation-delay: 135ms;
+  }
+  .ws.is-mobile-nav .nav > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .ws.is-mobile-nav .nav > :nth-child(n + 6) {
+    animation-delay: 185ms;
+  }
+  .ws.is-mobile-nav .side__section {
+    animation-delay: 150ms;
+  }
+  .ws.is-mobile-nav .side__foot {
+    animation-delay: 200ms;
+  }
+
+  /* Bigger touch targets in the drawer */
+  .side .nav__item {
+    height: 40px;
+    font-size: 14.5px;
+  }
+
+  .side__search,
+  .side__new {
+    height: 40px;
+  }
+
+  .railtip {
+    display: none;
+  }
+}
+
+@keyframes drawer-row {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+html.is-drawer-open {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws,
+  .side,
+  .sbtoggle__panel,
+  .sbtoggle__chev {
+    transition: none !important;
+  }
+}
+
+/* Icons never give up their width while the column shrinks */
+.side__search > svg,
+.side__new > svg,
+.nav__icon,
+.account__avatar {
+  flex: none;
+}
+
+.side__foot {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.side__search,
+.side__new,
+.account,
+.tswitch__opt {
+  min-width: 0;
+  overflow: hidden;
+}

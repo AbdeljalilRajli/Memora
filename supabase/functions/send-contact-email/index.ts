@@ -1,89 +1,85 @@
-// follow the guide: https://supabase.com/docs/guides/functions
-// deploy with: supabase functions deploy send-contact-email
+// Sends an email when a row is inserted into public.contact_messages.
+// It is meant to be called only by a Supabase Database Webhook, never from a browser.
+//
+// Required secrets (supabase secrets set NAME=value):
+//   RESEND_API_KEY        Resend API key
+//   WEBHOOK_SECRET        long random string; add it to the webhook as the header x-webhook-secret
+//   CONTACT_TO            inbox that receives the messages
+//   CONTACT_FROM          verified sender, e.g. "Memora <contact@yourdomain.com>"
+//
+// Deploy: supabase functions deploy send-contact-email --no-verify-jwt
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
+const WEBHOOK_SECRET = Deno.env.get('WEBHOOK_SECRET') ?? '';
+const CONTACT_TO = Deno.env.get('CONTACT_TO') ?? '';
+const CONTACT_FROM = Deno.env.get('CONTACT_FROM') ?? 'Memora <onboarding@resend.dev>';
 
-// You will need to set RESEND_API_KEY in your Supabase project secrets
-// supabase secrets set RESEND_API_KEY=your_api_key
+const MAX_MESSAGE = 5000;
+const EMAIL_RE = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[a-z]{2,24}$/i;
 
-const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-serve(async (req) => {
-    // Handle CORS preflight requests
-    if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
-    }
+// Constant-time comparison so the secret cannot be guessed byte by byte from timing.
+function safeEqual(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let diff = ea.length ^ eb.length;
+  for (let i = 0; i < Math.max(ea.length, eb.length); i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return diff === 0;
+}
 
-    try {
-        const body = await req.json()
-        let email = body.email
-        let message = body.message
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-        // Handle Supabase Database Webhook payload
-        if (body.type === 'INSERT' && body.table === 'contact_messages' && body.record) {
-            email = body.record.email
-            message = body.record.message
-        }
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return json(405, { error: 'Method not allowed' });
 
-        if (!email || !message) {
-            throw new Error('Missing email or message')
-        }
+  if (!WEBHOOK_SECRET || !safeEqual(req.headers.get('x-webhook-secret') ?? '', WEBHOOK_SECRET)) {
+    return json(401, { error: 'Unauthorized' });
+  }
+  if (!RESEND_API_KEY || !CONTACT_TO) {
+    console.error('send-contact-email: missing RESEND_API_KEY or CONTACT_TO');
+    return json(500, { error: 'Server configuration error' });
+  }
 
-        if (!RESEND_API_KEY) {
-            console.error('Missing RESEND_API_KEY')
-            // We don't fail the request to the client if the email fails, we just log it
-            // But for this example, we will return an error so the user knows
-            return new Response(
-                JSON.stringify({ error: 'Server configuration error (missing email key)' }),
-                {
-                    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-                    status: 500,
-                }
-            )
-        }
+  let payload: { type?: string; table?: string; record?: { email?: unknown; message?: unknown } };
+  try {
+    payload = await req.json();
+  } catch {
+    return json(400, { error: 'Invalid JSON' });
+  }
 
-        // Example using Resend (recommended for Supabase)
-        const res = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${RESEND_API_KEY}`,
-            },
-            body: JSON.stringify({
-                from: 'Memora Contact Form <onboarding@resend.dev>', // Or your verified domain
-                to: 'rajli.contact@gmail.com',
-                subject: `New Contact Message from ${email}`,
-                html: `
-          <h1>New Contact Message</h1>
-          <p><strong>From:</strong> ${email}</p>
-          <p><strong>Message:</strong></p>
-          <p>${message}</p>
-        `,
-            }),
-        })
+  if (payload.type !== 'INSERT' || payload.table !== 'contact_messages' || !payload.record) {
+    return json(400, { error: 'Unexpected payload' });
+  }
 
-        const data = await res.json()
+  const email = String(payload.record.email ?? '').trim();
+  const message = String(payload.record.message ?? '').trim().slice(0, MAX_MESSAGE);
+  if (!EMAIL_RE.test(email) || !message) return json(400, { error: 'Invalid email or message' });
 
-        return new Response(
-            JSON.stringify(data),
-            {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-                status: 200,
-            }
-        )
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${RESEND_API_KEY}` },
+    body: JSON.stringify({
+      from: CONTACT_FROM,
+      to: CONTACT_TO,
+      reply_to: email,
+      subject: 'New message from the Memora contact form',
+      text: `From: ${email}\n\n${message}`,
+      html: `<p><strong>From:</strong> ${escapeHtml(email)}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p>`,
+    }),
+  });
 
-    } catch (error) {
-        return new Response(
-            JSON.stringify({ error: error.message }),
-            {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-                status: 400,
-            }
-        )
-    }
-})
+  if (!res.ok) {
+    console.error('send-contact-email: Resend error', res.status, await res.text());
+    return json(502, { error: 'Email provider error' });
+  }
+  return json(200, { ok: true });
+});

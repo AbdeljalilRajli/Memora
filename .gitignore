@@ -21,3 +21,15 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# unrelated projects and archives kept locally only
+/listem---smart-workspace/
+*.zip
+
+# any local env file (the example stays tracked)
+.env
+.env.*
+!.env.example
+
+# local Claude Code settings and launch configs
+/.claude/
