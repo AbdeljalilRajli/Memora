@@ -2,8 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { authErrorMessage, safeNextPath, useAuth } from '../auth/AuthProvider';
+import { cancelCaptcha, prepareCaptcha } from '../auth/captcha';
 import { Logo } from '../ui/primitives';
 import { DemoButton } from '../ui/DemoButton';
+
+// Get the slow parts of signing in done while the person is typing: the human check and the app's own code.
+function useSignInHeadStart({ opensApp = true } = {}) {
+  useEffect(() => {
+    prepareCaptcha();
+    if (opensApp) import('../workspace/Workspace').catch(() => {});
+    return cancelCaptcha;
+  }, [opensApp]);
+}
 
 function GoogleGlyph() {
   return (
@@ -117,6 +127,7 @@ function DemoBlock() {
 }
 
 export function LoginPage() {
+  useSignInHeadStart();
   const { signInWithPassword, user, preparingDemo } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -139,6 +150,7 @@ export function LoginPage() {
     } catch (err) {
       setError(authErrorMessage(err));
       setSubmitting(false);
+      prepareCaptcha(); // the last token is spent; have the next one ready
     }
   };
 
@@ -153,7 +165,7 @@ export function LoginPage() {
       }
     >
       <GoogleButton label="Continue with Google" />
-      <form className="auth__form" onSubmit={onSubmit} noValidate={false}>
+      <form className="auth__form" onSubmit={onSubmit} onFocus={prepareCaptcha} noValidate={false}>
         <div className="field">
           <label className="field__label" htmlFor="email">
             Email
@@ -202,6 +214,7 @@ export function LoginPage() {
 }
 
 export function SignupPage() {
+  useSignInHeadStart();
   const { signUp, user, preparingDemo } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -227,6 +240,7 @@ export function SignupPage() {
       if (!data?.session) setSentTo(email.trim());
     } catch (err) {
       setError(authErrorMessage(err));
+      prepareCaptcha();
     } finally {
       setSubmitting(false);
     }
@@ -307,6 +321,7 @@ export function SignupPage() {
 }
 
 export function ForgotPasswordPage() {
+  useSignInHeadStart({ opensApp: false });
   const { sendPasswordReset } = useAuth();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);

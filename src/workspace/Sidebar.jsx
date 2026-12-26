@@ -243,7 +243,12 @@ function AccountMenu() {
           icon={LogOut}
           onSelect={async () => {
             try {
-              await saveAll().catch(() => {});
+              const saved = await saveAll().then(
+                () => true,
+                () => false,
+              );
+              // Logging out clears this device's copy, so unsaved edits would be gone for good.
+              if (!saved && !window.confirm("Your latest changes could not be saved. Log out anyway and lose them?")) return;
               await signOut();
             } catch {
               toast.push("Could not log out. Try again", { tone: "error" });

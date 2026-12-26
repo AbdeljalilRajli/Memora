@@ -4,6 +4,7 @@
 const SITE_KEY = import.meta.env.REACT_APP_TURNSTILE_SITE_KEY || '';
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const TIMEOUT = 20000;
+const FRESH_FOR = 4 * 60 * 1000; // Cloudflare tokens last five minutes
 
 let loading = null;
 
@@ -25,10 +26,9 @@ function loadTurnstile() {
   return loading;
 }
 
-/** Resolves to a single-use token, or undefined when CAPTCHA is not set up. Most people never see anything. */
-export async function getCaptchaToken(siteKey = SITE_KEY) {
-  if (!siteKey) return undefined;
+async function solve(signal) {
   const turnstile = await loadTurnstile();
+  if (signal?.aborted) throw new Error('captcha cancelled');
 
   const box = document.createElement('div');
   box.className = 'captcha';
@@ -38,9 +38,10 @@ export async function getCaptchaToken(siteKey = SITE_KEY) {
   try {
     return await new Promise((resolve, reject) => {
       const fail = () => reject(new Error('captcha failed'));
+      signal?.addEventListener('abort', fail, { once: true });
       timer = window.setTimeout(fail, TIMEOUT);
       widget = turnstile.render(box, {
-        sitekey: siteKey,
+        sitekey: SITE_KEY,
         appearance: 'interaction-only',
         theme: document.documentElement.classList.contains('theme-dark') ? 'dark' : 'light',
         callback: resolve,
@@ -59,4 +60,50 @@ export async function getCaptchaToken(siteKey = SITE_KEY) {
     if (widget !== undefined) turnstile.remove(widget);
     box.remove();
   }
+}
+
+// The check takes a few seconds, so sign-in pages run it while the person is typing.
+let ready = null; // { token: Promise, solvedAt: number | null, controller }
+
+/** Starts the check in the background. Does nothing if one is already running or still fresh. */
+export function prepareCaptcha() {
+  if (!SITE_KEY) return;
+  if (ready && (!ready.solvedAt || Date.now() - ready.solvedAt < FRESH_FOR)) return;
+  const controller = new AbortController();
+  const entry = { controller, solvedAt: null, token: solve(controller.signal) };
+  ready = entry;
+  entry.token.then(
+    () => {
+      entry.solvedAt = Date.now();
+    },
+    () => {
+      if (ready === entry) ready = null;
+    }
+  );
+}
+
+/** Drops a check nobody used, for example when leaving the page. */
+export function cancelCaptcha() {
+  ready?.controller.abort();
+  ready = null;
+}
+
+/** Resolves to a single-use token, or undefined when CAPTCHA is not set up. Most people never see anything. */
+export async function getCaptchaToken() {
+  if (!SITE_KEY) return undefined;
+  const held = ready;
+  ready = null; // each token works once
+  if (held && (!held.solvedAt || Date.now() - held.solvedAt < FRESH_FOR)) {
+    try {
+      return await held.token;
+    } catch {
+      // The early check failed: try once more now.
+    }
+  }
+  return solve();
+}
+
+/** Fetches the Cloudflare script only, so a later check starts sooner. */
+export function warmCaptcha() {
+  if (SITE_KEY) loadTurnstile().catch(() => {});
 }

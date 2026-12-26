@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { warmCaptcha } from '../auth/captcha';
 import { useToast } from './ToastProvider';
+
+// Pointing at the button is a good hint it will be pressed: fetch what the demo needs.
+function warmUp() {
+  warmCaptcha();
+  import('../workspace/Workspace').catch(() => {});
+}
 
 /** Opens the live demo: a private, throwaway notebook filled with sample notes. */
 export function DemoButton({ className = 'btn btn--secondary btn--lg', children = 'Try the live demo' }) {
@@ -16,6 +23,8 @@ export function DemoButton({ className = 'btn btn--secondary btn--lg', children 
       className={className}
       disabled={busy}
       aria-busy={busy || undefined}
+      onPointerEnter={warmUp}
+      onFocus={warmUp}
       onClick={async () => {
         setBusy(true);
         try {

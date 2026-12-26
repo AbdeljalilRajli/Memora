@@ -132,10 +132,21 @@ export function AuthProvider({ children }) {
         if (error) throw error;
       },
       signOut: async () => {
-        const { error } = await supabase.auth.signOut();
-        if (error) throw error;
+        // Ask the server to end the session, but never let a slow or failing server keep someone logged in here.
+        const { error } = await Promise.race([
+          supabase.auth.signOut().catch((err) => ({ error: err })),
+          new Promise((resolve) => {
+            window.setTimeout(() => resolve({ error: new Error('Logging out took too long') }), 5000);
+          }),
+        ]);
         // The offline copy of the notes should not outlive the session on this device.
         await clearSnapshot(session?.user?.id);
+        if (error) {
+          console.error('The server did not confirm the log out:', error);
+          window.localStorage.removeItem(supabase.auth.storageKey);
+          // A full page load drops the copy of the session still held in memory.
+          window.location.replace('/login');
+        }
       },
       // Deletes the user; notes, folders and share links are removed with it by the database.
       // Uploaded files go first: once the account is gone, nobody is allowed to delete them.
