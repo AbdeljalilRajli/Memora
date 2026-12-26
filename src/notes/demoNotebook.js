@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '../lib/supabaseClient';
+import { getCaptchaToken } from '../auth/captcha';
 
 // The live demo: every visitor gets a private, throwaway account (Supabase anonymous sign-in)
 // with this sample notebook already in it. Demo accounts are deleted by a daily database job.
@@ -291,9 +292,17 @@ export async function seedDemoNotebook(userId) {
 
 /** Signs the visitor into a fresh demo account and fills it with the sample notebook. */
 export async function startDemo() {
-  const { data, error } = await supabase.auth.signInAnonymously({ options: { data: { demo: true } } });
+  const notHuman = 'We could not check that you are human. Turn off any ad blocker for this page and try again';
+  let captchaToken;
+  try {
+    captchaToken = await getCaptchaToken();
+  } catch {
+    throw new Error(notHuman);
+  }
+  const { data, error } = await supabase.auth.signInAnonymously({ options: { data: { demo: true }, captchaToken } });
   if (error) {
     const msg = String(error.message || '').toLowerCase();
+    if (msg.includes('captcha')) throw new Error(notHuman);
     if (msg.includes('anonymous') && msg.includes('disabled')) throw new Error('The live demo is not switched on yet');
     if (msg.includes('rate limit') || msg.includes('too many')) throw new Error('A lot of people are trying the demo. Wait a minute and try again');
     throw new Error('Could not start the demo. Try again');

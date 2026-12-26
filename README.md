@@ -62,7 +62,7 @@ Put your project's URL and anon key in `.env.local`, then open http://localhost:
 4. Under Authentication, set the Site URL and redirect URLs to your own domain.
 5. `vercel.json` allows connections to one Supabase project only. Replace the host in its Content Security Policy with your own.
 
-On Vercel, add `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` as environment variables.
+On Vercel, add `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` as environment variables. For CAPTCHA, also add `REACT_APP_TURNSTILE_SITE_KEY` (Cloudflare Turnstile), deploy, and only then turn on CAPTCHA protection in Supabase with the secret key.
 
 ## Where things live
 

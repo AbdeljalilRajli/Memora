@@ -11,6 +11,7 @@ export const SITE = {
   processors: [
     { name: 'Supabase', purpose: 'Database, authentication and file storage', region: 'Region chosen for the project' },
     { name: 'Vercel', purpose: 'Website hosting and delivery', region: 'Global edge network' },
+    { name: 'Cloudflare', purpose: 'Checks that sign-ins come from people, not bots (Turnstile)', region: 'Global' },
     { name: 'Google', purpose: 'Optional sign-in with Google', region: 'Global' },
   ],
 };

@@ -1,5 +1,6 @@
 import React, { createContext, startTransition, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { getCaptchaToken } from './captcha';
 import { clearSnapshot } from '../notes/offlineCache';
 import { removeAllMedia } from '../notes/media';
 import { startDemo as openDemo } from '../notes/demoNotebook';
@@ -95,15 +96,17 @@ export function AuthProvider({ children }) {
       },
       clearRecovery: () => setRecovery(false),
       signInWithPassword: async ({ email, password }) => {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const captchaToken = await getCaptchaToken();
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
         if (error) throw error;
         return data;
       },
       signUp: async ({ email, password }) => {
+        const captchaToken = await getCaptchaToken();
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${origin()}/login` },
+          options: { emailRedirectTo: `${origin()}/login`, captchaToken },
         });
         if (error) throw error;
         return data;
@@ -117,7 +120,9 @@ export function AuthProvider({ children }) {
         return data;
       },
       sendPasswordReset: async (email) => {
+        const captchaToken = await getCaptchaToken();
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          captchaToken,
           redirectTo: `${origin()}/reset-password`,
         });
         if (error) throw error;
@@ -157,6 +162,7 @@ export function useAuth() {
 /** Turn Supabase auth errors into short, non-revealing messages. */
 export function authErrorMessage(err, fallback = 'Something went wrong. Try again') {
   const msg = String(err?.message || '').toLowerCase();
+  if (msg.includes('captcha')) return 'We could not check that you are human. Turn off any ad blocker for this page and try again';
   if (msg.includes('invalid login credentials')) return 'Email or password is incorrect';
   if (msg.includes('email not confirmed')) return 'Confirm your email first. Check your inbox for the link';
   if (msg.includes('rate limit') || msg.includes('too many')) return 'Too many attempts. Wait a minute and try again';

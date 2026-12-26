@@ -631,3 +631,12 @@ button:disabled {
   outline-offset: -2px;
   border-radius: calc(var(--r-control) - 3px);
 }
+
+/* Human check (Turnstile). Empty unless Cloudflare needs a click. */
+.captcha {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 100;
+  transform: translateX(-50%);
+}

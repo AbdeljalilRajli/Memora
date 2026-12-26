@@ -321,9 +321,9 @@ export function ForgotPasswordPage() {
       await sendPasswordReset(email.trim());
       setSent(true);
     } catch (err) {
-      // Only surface rate limiting; otherwise show the same message to avoid revealing which emails exist.
+      // Only surface rate limiting and a failed human check; otherwise show the same message to avoid revealing which emails exist.
       const msg = authErrorMessage(err, '');
-      if (msg.startsWith('Too many')) setError(msg);
+      if (msg.startsWith('Too many') || msg.startsWith('We could not check')) setError(msg);
       else setSent(true);
     } finally {
       setSubmitting(false);
