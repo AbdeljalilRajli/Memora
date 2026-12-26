@@ -34,6 +34,13 @@ import { FolderObject } from '../../workspace/FolderObject';
 import { NOTE_COLORS, FOLDER_COLORS, noteTint, folderDot } from '../../workspace/lib';
 import { ProductPreview } from './ProductPreview';
 import { SiteFooter } from '../SiteFooter';
+import { warmCaptcha } from '../../auth/captcha';
+
+// Pointing at "Log in" is a good hint of what comes next: fetch what that page waits for.
+function warmSignIn() {
+  warmCaptcha();
+  import('../AuthPages').catch(() => {});
+}
 
 const NAV = [
   { href: '#features', label: 'Features' },
@@ -519,7 +526,7 @@ export default function LandingPage() {
               </Link>
             ) : (
               <>
-                <Link to="/login" className="btn btn--ghost btn--sm lnav__login">
+                <Link to="/login" onPointerEnter={warmSignIn} onFocus={warmSignIn} className="btn btn--ghost btn--sm lnav__login">
                   Log in
                 </Link>
                 <Link to="/signup" className="btn btn--primary btn--sm lnav__cta">
@@ -560,7 +567,7 @@ export default function LandingPage() {
                 <Link to="/signup" className="btn btn--primary btn--lg btn--block">
                   Get started, it’s free
                 </Link>
-                <Link to="/login" className="btn btn--secondary btn--lg btn--block">
+                <Link to="/login" onPointerDown={warmSignIn} onFocus={warmSignIn} className="btn btn--secondary btn--lg btn--block">
                   Log in
                 </Link>
               </>

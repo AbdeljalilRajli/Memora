@@ -640,3 +640,75 @@ button:disabled {
   z-index: 100;
   transform: translateX(-50%);
 }
+
+/* Working buttons: stay in full colour, with a moving ring and a light passing over */
+.btn[aria-busy='true'] {
+  position: relative;
+  overflow: hidden;
+  opacity: 1;
+  cursor: progress;
+}
+
+.btn[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: busy-sheen 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.btn--secondary[aria-busy='true']::after {
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--accent) 22%, transparent) 50%, transparent 70%);
+}
+
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.busy__ring {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.busy__text {
+  animation: busy-text 0.24s ease-out;
+}
+
+@keyframes busy-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes busy-text {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes busy-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* With animations turned off, a frozen ring would look broken: fade it gently instead of spinning. */
+@media (prefers-reduced-motion: reduce) {
+  .btn[aria-busy='true']::after {
+    display: none;
+  }
+
+  .busy__ring {
+    animation: busy-pulse 1.4s ease-in-out infinite !important;
+  }
+}

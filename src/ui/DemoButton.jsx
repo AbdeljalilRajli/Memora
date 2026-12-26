@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { warmCaptcha } from '../auth/captcha';
+import { BusyLabel } from './BusyLabel';
 import { useToast } from './ToastProvider';
 
 // Pointing at the button is a good hint it will be pressed: fetch what the demo needs.
@@ -35,7 +36,7 @@ export function DemoButton({ className = 'btn btn--secondary btn--lg', children 
         }
       }}
     >
-      {busy ? 'Opening the demo' : children}
+      {busy ? <BusyLabel>Opening the demo</BusyLabel> : children}
     </button>
   );
 }

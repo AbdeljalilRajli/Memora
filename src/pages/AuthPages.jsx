@@ -2,17 +2,24 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { authErrorMessage, safeNextPath, useAuth } from '../auth/AuthProvider';
-import { cancelCaptcha, prepareCaptcha } from '../auth/captcha';
+import { cancelCaptcha, prepareCaptcha, warmConnection } from '../auth/captcha';
 import { Logo } from '../ui/primitives';
+import { BusyLabel } from '../ui/BusyLabel';
 import { DemoButton } from '../ui/DemoButton';
 
 // Get the slow parts of signing in done while the person is typing: the human check and the app's own code.
 function useSignInHeadStart({ opensApp = true } = {}) {
   useEffect(() => {
     prepareCaptcha();
+    warmConnection();
     if (opensApp) import('../workspace/Workspace').catch(() => {});
     return cancelCaptcha;
   }, [opensApp]);
+}
+
+function onFormFocus() {
+  prepareCaptcha();
+  warmConnection();
 }
 
 function GoogleGlyph() {
@@ -95,6 +102,7 @@ function GoogleButton({ label }) {
         type="button"
         className="btn btn--secondary btn--block btn--lg"
         disabled={busy}
+        aria-busy={busy || undefined}
         onClick={async () => {
           setBusy(true);
           setError('');
@@ -106,8 +114,14 @@ function GoogleButton({ label }) {
           }
         }}
       >
-        <GoogleGlyph />
-        {label}
+        {busy ? (
+          <BusyLabel>Opening Google</BusyLabel>
+        ) : (
+          <>
+            <GoogleGlyph />
+            {label}
+          </>
+        )}
       </button>
       {error ? <p className="form-error">{error}</p> : null}
       <div className="auth__or">
@@ -165,7 +179,7 @@ export function LoginPage() {
       }
     >
       <GoogleButton label="Continue with Google" />
-      <form className="auth__form" onSubmit={onSubmit} onFocus={prepareCaptcha} noValidate={false}>
+      <form className="auth__form" onSubmit={onSubmit} onFocus={onFormFocus} noValidate={false}>
         <div className="field">
           <label className="field__label" htmlFor="email">
             Email
@@ -204,8 +218,8 @@ export function LoginPage() {
             {error}
           </p>
         ) : null}
-        <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting}>
-          {submitting ? 'Logging in' : 'Log in'}
+        <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting} aria-busy={submitting || undefined}>
+          {submitting ? <BusyLabel>{user ? 'Opening your notes' : 'Logging in'}</BusyLabel> : 'Log in'}
         </button>
       </form>
       <DemoBlock />
@@ -307,8 +321,8 @@ export function SignupPage() {
             {error}
           </p>
         ) : null}
-        <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting}>
-          {submitting ? 'Creating account' : 'Create account'}
+        <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting} aria-busy={submitting || undefined}>
+          {submitting ? <BusyLabel>Creating account</BusyLabel> : 'Create account'}
         </button>
         <p className="auth__legal">
           By creating an account you agree to the <Link to="/terms">Terms</Link> and acknowledge the{' '}
@@ -377,8 +391,8 @@ export function ForgotPasswordPage() {
               {error}
             </p>
           ) : null}
-          <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting}>
-            {submitting ? 'Sending' : 'Send reset link'}
+          <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting} aria-busy={submitting || undefined}>
+            {submitting ? <BusyLabel>Sending</BusyLabel> : 'Send reset link'}
           </button>
         </form>
       )}
@@ -442,8 +456,8 @@ export function ResetPasswordPage() {
             {error}
           </p>
         ) : null}
-        <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting || loading}>
-          {submitting ? 'Saving' : 'Save password'}
+        <button className="btn btn--primary btn--block btn--lg" type="submit" disabled={submitting || loading} aria-busy={submitting || undefined}>
+          {submitting ? <BusyLabel>Saving</BusyLabel> : 'Save password'}
         </button>
       </form>
     </AuthShell>
