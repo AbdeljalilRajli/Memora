@@ -16,7 +16,7 @@ function NoteLinkView({ node }) {
   const navigate = useNavigate();
   const { id, title } = node.attrs;
   const target = ctx?.notes.find((n) => n.id === id);
-  const label = target ? (target.title || '').trim() || 'Untitled' : title || 'Untitled';
+  const label = target ? (target.title || '').trim() || 'Untitled' : String(title || 'Untitled');
   const missing = ctx && (!target || target.isTrashed);
   if (!ctx) {
     return (
@@ -92,7 +92,7 @@ export const NoteLink = Node.create({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    return ['span', mergeAttributes(HTMLAttributes, { 'data-note-link': node.attrs.id, class: 'notelink' }), node.attrs.title || 'Untitled'];
+    return ['span', mergeAttributes(HTMLAttributes, { 'data-note-link': node.attrs.id, class: 'notelink' }), String(node.attrs.title || 'Untitled')];
   },
 
   renderText({ node }) {

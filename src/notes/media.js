@@ -35,7 +35,45 @@ export async function uploadMedia(file, userId) {
   if (error) {
     console.error('Upload failed:', error);
     if (/bucket not found/i.test(error.message || '')) throw new Error('File storage is not set up yet. Run the latest SQL migration');
+    if (/row-level security/i.test(error.message || '')) throw new Error('Your file storage is full. Delete notes with images or recordings to free some space');
     throw new Error('Could not upload the file. Try again');
   }
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Storage paths of this user's own files used anywhere in the given note documents. */
+export function mediaPathsIn(docs, userId) {
+  const marker = `/storage/v1/object/public/${BUCKET}/`;
+  const out = new Set();
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return;
+    const src = n.attrs?.src;
+    if (typeof src === 'string' && src.includes(marker)) {
+      const path = src.split(marker)[1].split(/[?#]/)[0];
+      if (path.startsWith(`${userId}/`)) out.add(path);
+    }
+    if (Array.isArray(n.content)) n.content.forEach(walk);
+  };
+  docs.forEach(walk);
+  return out;
+}
+
+export async function removeMedia(paths) {
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  if (error) throw error;
+}
+
+/** Deletes every file the user uploaded. The database cannot do this itself when an account is deleted. */
+export async function removeAllMedia(userId) {
+  let previous = '';
+  for (;;) {
+    const { data, error } = await supabase.storage.from(BUCKET).list(userId, { limit: 100 });
+    if (error) throw error;
+    if (!data?.length) return;
+    // The same first file twice means nothing is being removed: stop instead of looping forever.
+    if (data[0].name === previous) throw new Error('Could not remove the uploaded files');
+    previous = data[0].name;
+    await removeMedia(data.map((f) => `${userId}/${f.name}`));
+  }
 }

@@ -1,6 +1,7 @@
 import React, { createContext, startTransition, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { clearSnapshot } from '../notes/offlineCache';
+import { removeAllMedia } from '../notes/media';
 import { startDemo as openDemo } from '../notes/demoNotebook';
 
 const AuthContext = createContext(null);
@@ -10,7 +11,9 @@ const origin = () => window.location.origin;
 /** Only allow same-site relative paths as post-login destinations (prevents open redirects). */
 export function safeNextPath(raw, fallback = '/app') {
   if (typeof raw !== 'string') return fallback;
-  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return fallback;
+  // Browsers drop tabs and newlines and read a backslash as a slash, so "/<tab>/evil.com" would leave the site.
+  // eslint-disable-next-line no-control-regex
+  if (!raw.startsWith('/') || raw.startsWith('//') || /[\u0000-\u001f\\]/.test(raw)) return fallback;
   return raw;
 }
 
@@ -130,7 +133,9 @@ export function AuthProvider({ children }) {
         await clearSnapshot(session?.user?.id);
       },
       // Deletes the user; notes, folders and share links are removed with it by the database.
+      // Uploaded files go first: once the account is gone, nobody is allowed to delete them.
       deleteAccount: async () => {
+        if (session?.user?.id) await removeAllMedia(session.user.id);
         const { error } = await supabase.rpc('delete_my_account');
         if (error) throw error;
         await clearSnapshot(session?.user?.id);

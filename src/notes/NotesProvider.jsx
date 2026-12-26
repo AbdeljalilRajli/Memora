@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '../lib/supabaseClient';
 import { readSnapshot, writeSnapshot } from './offlineCache';
+import { mediaPathsIn, removeMedia } from './media';
 
 const NotesContext = createContext(null);
 
@@ -604,14 +605,24 @@ export function NotesProvider({ userId, children }) {
       setNotes(before.filter((n) => n.id !== id));
       if (note.isDraft) return;
 
+      // Older versions can hold files the current text no longer shows. They vanish with the note, so read them first.
+      const { data: versions } = await supabase.from('note_versions').select('content').eq('note_id', id);
       const { error } = await supabase.from('notes').delete().eq('id', id);
       if (error) {
         console.error('Failed to delete note:', error);
         setNotes([note, ...notesRef.current]);
         throw new Error('Could not delete the note. Try again');
       }
+
+      // Images and recordings are public to anyone with their address, so they must not outlive the note.
+      // Files another note still uses (a duplicate, for example) stay.
+      const files = mediaPathsIn([note.content, ...(versions || []).map((v) => v.content)], userId);
+      if (files.size) {
+        const inUse = mediaPathsIn(notesRef.current.map((n) => n.content), userId);
+        await removeMedia([...files].filter((p) => !inUse.has(p))).catch((err) => console.error('Failed to delete files:', err));
+      }
     },
-    [setNotes]
+    [setNotes, userId]
   );
 
   const saveNote = useCallback((id) => flushSave({ onlyIds: [id] }), [flushSave]);

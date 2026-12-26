@@ -56,11 +56,11 @@ Put your project's URL and anon key in `.env.local`, then open http://localhost:
 
 ## Setting up Supabase
 
-1. Run the files in `supabase/migrations` in order, in the SQL Editor or with `supabase db push`. They add share links, account sync and deletion, tags, version history, media storage and the demo rules.
+1. Run the files in `supabase/migrations` in order, in the SQL Editor or with `supabase db push`. They add share links, account sync and deletion, tags, version history, media storage, the demo rules and per-account limits.
 2. The `notes`, `folders` and `contact_messages` tables were created in the dashboard and are not in the migrations yet. A fresh project needs them first.
 3. For the live demo, turn on **Anonymous sign-ins** under Authentication, and enable the `pg_cron` extension. The demo migration schedules an hourly job that deletes demo accounts older than 24 hours.
 4. Under Authentication, set the Site URL and redirect URLs to your own domain.
-5. The contact form sends mail through the `send-contact-email` edge function. It needs these secrets: `RESEND_API_KEY`, `WEBHOOK_SECRET`, `CONTACT_TO` and `CONTACT_FROM`.
+5. `vercel.json` allows connections to one Supabase project only. Replace the host in its Content Security Policy with your own.
 
 On Vercel, add `REACT_APP_SUPABASE_URL` and `REACT_APP_SUPABASE_ANON_KEY` as environment variables.
 
