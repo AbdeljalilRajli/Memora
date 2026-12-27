@@ -54,8 +54,7 @@ export function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Account data.</strong> Your email address and a hashed password, or your Google account email and
-          name if you sign in with Google.
+          <strong>Account data.</strong> Your email address and a hashed password.
         </li>
         <li>
           <strong>Your content.</strong> The notes, folders and settings you create, and the share links you turn on.

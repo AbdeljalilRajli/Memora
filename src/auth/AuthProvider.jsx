@@ -111,14 +111,6 @@ export function AuthProvider({ children }) {
         if (error) throw error;
         return data;
       },
-      signInWithGoogle: async () => {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: `${origin()}/app` },
-        });
-        if (error) throw error;
-        return data;
-      },
       sendPasswordReset: async (email) => {
         const captchaToken = await getCaptchaToken();
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
